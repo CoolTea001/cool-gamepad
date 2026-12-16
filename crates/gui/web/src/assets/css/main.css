@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+@import './theme.css';
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--ui-primary) 32%, transparent);
+  }
+}
+
+/*
+ * Keyboard focus for plain markup only. Nuxt UI 4.9+ components draw their own
+ * focus-visible halo; this is the fallback for bare links, buttons, summaries
+ * and tabbable panels, matching the cooltea apps' main.css convention.
+ */
+:where(a, button, summary, [tabindex]):focus-visible:not([class*='focus-visible:outline']) {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+:where(input, select, textarea):focus-visible:not([class*='focus-visible:outline']) {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--ui-bg-accented) 85%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--ui-bg-accented) 85%, transparent);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--ui-bg-accented) 100%, transparent);
+}
+
+/* Subtle paper-dot stage behind the workspace column; fades out under the top bar. */
+.app-backdrop {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--ui-text) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 420px);
+}
+
+/* Route transition: a short, single movement that answers navigation. */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+}
