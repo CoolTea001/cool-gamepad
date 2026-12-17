@@ -1,7 +1,12 @@
 {
   "name": "cool-gamepad",
   "private": true,
+  "packageManager": "pnpm@11.7.0",
   "scripts": {
-    "dev": "node tools/dev.mjs"
+    "dev": "node tools/dev.mjs",
+    "build": "node tools/build.mjs",
+    "typecheck": "pnpm --filter @cool-gamepad/web typecheck",
+    "web:dev": "pnpm --filter @cool-gamepad/web dev",
+    "gen:keys": "python3 tools/gen_keys.py"
   }
 }

@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-ICON_DIR = ROOT / "crates" / "gui" / "icons"
+ICON_DIR = ROOT / "apps" / "desktop" / "src-tauri" / "icons"
 ICON_DIR.mkdir(parents=True, exist_ok=True)
 
 SIZE = 512

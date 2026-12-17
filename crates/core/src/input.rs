@@ -1,4 +1,4 @@
-//! Controller snapshot shared by the daemon, the mapping engine and the GUI.
+//! Controller model shared by the mapping engine, the injector and the GUI.
 
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +19,20 @@ pub const BTN_Y: u16 = 0x8000;
 
 pub const FACE_MASK: u16 = BTN_A | BTN_B | BTN_X | BTN_Y;
 
+/// Every bit the model knows. Masks from the UI (or a simulated pad) are
+/// filtered through this so a stray bit can never make a binding look pressed.
+pub const BUTTON_MASK: u16 = BTN_DPAD_UP
+    | BTN_DPAD_DOWN
+    | BTN_DPAD_LEFT
+    | BTN_DPAD_RIGHT
+    | BTN_START
+    | BTN_BACK
+    | BTN_LEFT_THUMB
+    | BTN_RIGHT_THUMB
+    | BTN_LEFT_SHOULDER
+    | BTN_RIGHT_SHOULDER
+    | FACE_MASK;
+
 pub const BUTTONS: &[(u16, &str)] = &[
     (BTN_DPAD_UP, "D-Pad Up"),
     (BTN_DPAD_DOWN, "D-Pad Down"),
@@ -36,6 +50,8 @@ pub const BUTTONS: &[(u16, &str)] = &[
     (BTN_Y, "Y"),
 ];
 
+/// Face-button printing of the controller family. Physical positions drive the
+/// labels: `BTN_A` is always the south button, so a Switch pad prints it "B".
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FaceStyle {
@@ -46,8 +62,7 @@ pub enum FaceStyle {
 }
 
 impl FaceStyle {
-    /// Printed label for a face button, following its physical position
-    /// (South/BTN_A is the bottom button, East/BTN_B the right one, ...).
+    /// Printed label for a face button, following its physical position.
     pub fn label(self, bit: u16) -> &'static str {
         match (self, bit) {
             (FaceStyle::Xbox, BTN_A) => "A",
@@ -67,7 +82,7 @@ impl FaceStyle {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pad {
     pub connected: bool,
     pub buttons: u16,
@@ -135,5 +150,10 @@ mod tests {
             buttons_label(BTN_A | BTN_LEFT_SHOULDER, FaceStyle::PlayStation),
             "LB + ×"
         );
+    }
+
+    #[test]
+    fn empty_mask_prints_none() {
+        assert_eq!(buttons_label(0, FaceStyle::Xbox), "None");
     }
 }

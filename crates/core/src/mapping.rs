@@ -2,11 +2,11 @@
 //
 // Design notes
 // ------------
-// * `Config` is plain data. One process owns it (the daemon); the GUI edits it
-//   through IPC. Every edit bumps `generation`, which tells the engine to
-//   release anything it is currently holding before it resizes.
+// * `Config` is plain data and lives behind the app's state lock; the GUI
+//   edits it through commands. Every edit bumps `generation`, which tells the
+//   engine to release anything it is holding before it resizes.
 // * `Engine::tick` is pure with respect to the OS: it consumes a `Pad`
-//   snapshot and returns a list of `Output`s. The daemon decides how to inject
+//   snapshot and returns a list of `Output`s. The app decides how to inject
 //   them, which keeps the edge/analog logic testable without a controller.
 // * Keys are reference counted, so two bindings that emit the same key cannot
 //   release it from under each other.
@@ -213,9 +213,7 @@ impl Config {
             if keys.is_empty() {
                 continue;
             }
-            let mut target = binding.target;
-            target = normalize_target(target);
-            config.set_binding(binding.source, target);
+            config.set_binding(binding.source, binding.target);
         }
         config.touch();
         Ok(config)
@@ -640,7 +638,7 @@ fn threshold(source: Source) -> f32 {
 }
 
 /// Right-stick vector -> pointer delta in pixels for this tick.
-/// SDL reports stick Y as positive downward, which matches mouse movement.
+/// Positive stick Y points down on every backend, which matches mouse motion.
 fn stick_delta(rx: i16, ry: i16, dt: f32) -> (f32, f32) {
     let x = rx as f32 / 32767.0;
     let y = ry as f32 / 32767.0;
@@ -663,23 +661,24 @@ fn sim_step(engine: &mut Engine, pad: Pad, config: &Config, at: &mut Instant) ->
     engine.tick(&pad, config, *at)
 }
 
-fn describe(outputs: &[Output]) -> String {
-    let mut parts = Vec::new();
-    for o in outputs {
-        parts.push(match *o {
-            Output::Key { key, down } => format!(
-                "{} {}",
-                if down { "down" } else { "up" },
-                key.label()
-            ),
-            Output::MouseButton { button, down } => {
-                format!("{} {:?} button", if down { "down" } else { "up" }, button)
-            }
-            Output::MouseMove { dx, dy } => format!("move {dx},{dy}"),
-            Output::Wheel { delta } => format!("wheel {delta}"),
-        });
+/// Human-readable form of one injected output, e.g. `down Ctrl`.
+/// Shared by `--selftest` and the test page, which shows what the engine would
+/// have sent without actually sending it.
+pub fn output_label(output: &Output) -> String {
+    match *output {
+        Output::Key { key, down } => {
+            format!("{} {}", if down { "down" } else { "up" }, key.label())
+        }
+        Output::MouseButton { button, down } => {
+            format!("{} {:?} button", if down { "down" } else { "up" }, button)
+        }
+        Output::MouseMove { dx, dy } => format!("move {dx},{dy}"),
+        Output::Wheel { delta } => format!("wheel {delta}"),
     }
-    parts.join(", ")
+}
+
+fn describe(outputs: &[Output]) -> String {
+    outputs.iter().map(output_label).collect::<Vec<_>>().join(", ")
 }
 
 /// Deterministic checks for `--selftest`; no hardware and no injection.
@@ -702,7 +701,7 @@ pub fn selftest_report() -> String {
 
     checks += 1;
     let roundtrip = Config::from_json(&config.to_json());
-    let roundtrip_ok = roundtrip.as_ref().map_or(false, |roundtrip| {
+    let roundtrip_ok = roundtrip.as_ref().is_ok_and(|roundtrip| {
         roundtrip.enabled == config.enabled
             && roundtrip.toggle_combo == config.toggle_combo
             && roundtrip.bindings == config.bindings
@@ -1063,5 +1062,22 @@ mod tests {
         assert!(json.contains("\"Space\""));
         let parsed = Config::from_json(&json).unwrap();
         assert_eq!(parsed.bindings, config.bindings);
+    }
+
+    #[test]
+    fn targets_are_normalized_to_unique_keys() {
+        let mut config = Config::default();
+        config.set_binding(
+            Source::Buttons { mask: BTN_A },
+            Target::Keys {
+                keys: vec![KeyCode::KeyA, KeyCode::KeyA, KeyCode::KeyB],
+            },
+        );
+        assert_eq!(
+            config.bindings[0].target,
+            Target::Keys {
+                keys: vec![KeyCode::KeyA, KeyCode::KeyB]
+            }
+        );
     }
 }

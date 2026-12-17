@@ -1,0 +1,45 @@
+[package]
+name = "cool-gamepad"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Gamepad-to-keyboard mapper with a tray icon and a configuration window"
+
+[lib]
+name = "cool_gamepad"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cool-gamepad"
+path = "src/main.rs"
+
+[features]
+# Embed the built frontend into the binary. Without it Tauri treats the app as
+# a dev client and loads `devUrl` instead, which is why `cargo build --release`
+# on its own produces a blank window. The Tauri CLI enables this for release
+# builds and leaves it off for `tauri dev`.
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+cool-gamepad-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+
+# gilrs handles controller discovery and hotplug on Windows, macOS and Linux
+# (XInput/WGI, IOKit HID, evdev) and ships the SDL controller mapping database,
+# so Xbox / PlayStation / Switch pads read the same way everywhere.
+gilrs = "0.11"
+
+# enigo injects keyboard and mouse events through the OS-native API:
+# SendInput, CGEventPost and XTest/X11. Its macOS backend raises the
+# accessibility prompt itself when the permission is missing.
+enigo = "0.6"

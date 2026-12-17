@@ -1,0 +1,18 @@
+# pnpm workspace root. The only JavaScript package is the Tauri window at
+# apps/desktop/web; every Cargo crate stays outside pnpm's view.
+packages:
+  - apps/desktop/web
+
+# Allowlist for dependency install scripts. vue-demi's postinstall picks the
+# Vue 2 or Vue 3 build; Nuxt UI depends on it, so it has to run.
+allowBuilds:
+  vue-demi: true
+
+# These versions are newer than the minimum release age policy allows by
+# default. The window pins them deliberately (Vite 8 / vue-tsc 3 / Nuxt UI 4),
+# so refresh the entries whenever those dependencies are upgraded.
+minimumReleaseAgeExclude:
+  - '@iconify-json/lucide@1.2.167'
+  - '@vue/language-core@3.4.2'
+  - vite@8.4.4
+  - vue-tsc@3.4.2
