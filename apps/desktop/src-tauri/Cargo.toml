@@ -34,10 +34,13 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 
-# gilrs handles controller discovery and hotplug on Windows, macOS and Linux
-# (XInput/WGI, IOKit HID, evdev) and ships the SDL controller mapping database,
-# so Xbox / PlayStation / Switch pads read the same way everywhere.
-gilrs = "0.11"
+# gilrs handles controller discovery and hotplug on macOS and Linux
+# (IOKit HID, evdev) and ships the SDL controller mapping database.
+# On Windows it uses XInput rather than the default Windows.Gaming.Input
+# (WGI) backend: WGI only reports input while this process owns the foreground
+# window, which a tray-resident mapper never does (and closing the window
+# leaves it no window at all). XInput keeps reading in the background.
+gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 
 # enigo injects keyboard and mouse events through the OS-native API:
 # SendInput, CGEventPost and XTest/X11. Its macOS backend raises the

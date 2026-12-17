@@ -2,7 +2,16 @@
 //!
 //! `gilrs` owns discovery and hotplug on all three platforms and ships the SDL
 //! controller database, so a pad's buttons and axes mean the same thing
-//! whether it arrived over XInput/WGI, IOKit HID or evdev.
+//! whether it arrived over XInput, IOKit HID or evdev.
+//!
+//! On Windows the build enables gilrs' XInput backend instead of its default
+//! Windows.Gaming.Input (WGI) backend. WGI only reports input while the
+//! calling process owns the foreground window. A tray mapper runs behind the
+//! game it is mapping for, and with its window closed it has no window at
+//! all, so WGI went silent right after the "connected" log line. XInput also
+//! reads in the background. (The trade-off is that Windows only sees
+//! XInput-compatible pads, i.e. Xbox-style controllers or pads exposed as one
+//! by a remapper.)
 //!
 //! The loop blocks instead of polling at a fixed rate. Idle cost is one
 //! wake-up per `IDLE_WAKEUP` plus one per queued event; the pad is re-read at
@@ -124,7 +133,10 @@ pub fn run(shared: Shared, stop: Arc<AtomicBool>) {
         };
         let now = Instant::now();
 
-        if now >= next_read {
+        // An event is the freshest possible state: read immediately instead
+        // of waiting for the idle timer. Otherwise a short tap that starts and
+        // ends between two idle ticks would never be sampled.
+        if saw_event || now >= next_read {
             let pad = read_pad(&gilrs, id);
             let idle = is_idle(&pad);
             shared.with(|state, injector| state.on_pad(pad, now, injector));
@@ -132,18 +144,19 @@ pub fn run(shared: Shared, stop: Arc<AtomicBool>) {
 
             if idle {
                 next_read = now + IDLE_WAKEUP;
-                if !saw_event {
-                    gilrs.next_event_blocking(Some(IDLE_WAKEUP));
-                }
             } else {
                 next_read = now + POLL_INTERVAL;
+                // At rest the loop blocks on the backend until its next wakeup;
+                // while in use it samples at POLL_INTERVAL.
                 std::thread::sleep(POLL_INTERVAL);
             }
-        } else if !saw_event {
+        } else {
             // No event queued and no read due: sleep until whichever is first.
+            // The blocking call still applies the event to gilrs' cached state,
+            // so a wakeup with an event must be followed by an immediate read.
             let wait = next_read.saturating_duration_since(Instant::now());
-            if !wait.is_zero() {
-                gilrs.next_event_blocking(Some(wait));
+            if !wait.is_zero() && gilrs.next_event_blocking(Some(wait)).is_some() {
+                next_read = Instant::now();
             }
         }
 
@@ -206,12 +219,42 @@ fn read_pad(gilrs: &Gilrs, id: GamepadId) -> Pad {
     }
 
     out.lx = to_i16(pad.value(Axis::LeftStickX));
-    out.ly = to_i16(pad.value(Axis::LeftStickY));
     out.rx = to_i16(pad.value(Axis::RightStickX));
-    out.ry = to_i16(pad.value(Axis::RightStickY));
-    out.lt = trigger(pad.value(Axis::LeftZ));
-    out.rt = trigger(pad.value(Axis::RightZ));
+    // gilrs / XInput call "up" positive on the stick Y axes, while `Pad`, the
+    // mapping engine and the on-screen diagram all use screen coordinates
+    // (positive = down). Flip Y here, at the one place hardware becomes a
+    // `Pad`, so pushing up moves the knob up and the mouse pointer up.
+    out.ly = to_i16(-pad.value(Axis::LeftStickY));
+    out.ry = to_i16(-pad.value(Axis::RightStickY));
+    out.lt = trigger_level(&pad, Button::LeftTrigger2, Axis::LeftZ);
+    out.rt = trigger_level(&pad, Button::RightTrigger2, Axis::RightZ);
     out
+}
+
+/// Analog trigger travel as 0..=255.
+///
+/// gilrs exposes the analog triggers as the virtual buttons
+/// `LeftTrigger2` / `RightTrigger2`: XInput and WGI report them as axes and
+/// the default mapping turns those into a 0.0..=1.0 button value. (The
+/// shoulder buttons are the separate `LeftTrigger` / `RightTrigger`.)
+/// `Axis::LeftZ` / `RightZ` only exist for pads whose SDL mapping uses the
+/// legacy `leftz` / `rightz` names, which Windows mappings do not; reading
+/// only those left both triggers stuck at zero.
+fn trigger_level(pad: &gilrs::Gamepad<'_>, button: Button, axis: Axis) -> u8 {
+    if let Some(data) = pad.button_data(button) {
+        return trigger(data.value());
+    }
+    // Legacy SDL "leftz"/"rightz" mapping: an axis from -1 (released) to
+    // +1 (fully pressed). Only consult it when the pad actually maps it, as
+    // an unmapped axis reads as 0.0, which would look half pressed.
+    if pad.axis_code(axis).is_none() {
+        return 0;
+    }
+    trigger_axis_level(pad.value(axis))
+}
+
+fn trigger_axis_level(value: f32) -> u8 {
+    ((value.clamp(-1.0, 1.0) + 1.0) * 0.5 * 255.0).round() as u8
 }
 
 const BUTTON_MAP: &[(u16, Button)] = &[
@@ -233,8 +276,8 @@ const BUTTON_MAP: &[(u16, Button)] = &[
     (BTN_DPAD_RIGHT, Button::DPadRight),
 ];
 
-/// gilrs axes are -1.0..=1.0 with Y pointing down, which is exactly what the
-/// mapping engine expects.
+/// gilrs axes are -1.0..=1.0. X is passed through as-is; stick Y is flipped
+/// in `read_pad` because XInput's positive Y points up.
 fn to_i16(value: f32) -> i16 {
     (value.clamp(-1.0, 1.0) * 32767.0) as i16
 }
@@ -297,6 +340,15 @@ mod tests {
         assert_eq!(trigger(0.0), 0);
         assert_eq!(trigger(1.0), 255);
         assert_eq!(trigger(-3.0), 0);
+    }
+
+    #[test]
+    fn legacy_axis_triggers_scale_across_their_full_range() {
+        assert_eq!(trigger_axis_level(-1.0), 0);
+        assert_eq!(trigger_axis_level(0.0), 128);
+        assert_eq!(trigger_axis_level(1.0), 255);
+        assert_eq!(trigger_axis_level(-3.0), 0);
+        assert_eq!(trigger_axis_level(3.0), 255);
     }
 
     #[test]

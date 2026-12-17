@@ -638,7 +638,8 @@ fn threshold(source: Source) -> f32 {
 }
 
 /// Right-stick vector -> pointer delta in pixels for this tick.
-/// Positive stick Y points down on every backend, which matches mouse motion.
+/// In `Pad`, positive stick Y points down (screen orientation), which matches
+/// mouse motion. The controller thread converts hardware Y to that convention.
 fn stick_delta(rx: i16, ry: i16, dt: f32) -> (f32, f32) {
     let x = rx as f32 / 32767.0;
     let y = ry as f32 / 32767.0;

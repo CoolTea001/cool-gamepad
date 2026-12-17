@@ -92,7 +92,7 @@ pnpm dev
 
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| 手柄读取 | XInput / WGI（gilrs） | IOKit HID（gilrs） | evdev（gilrs） |
+| 手柄读取 | XInput（gilrs，Xbox 兼容手柄） | IOKit HID（gilrs） | evdev（gilrs） |
 | 键鼠注入 | `SendInput` | `CGEventPost` | XTest（X11 / XWayland） |
 | 需要授权 | 无（目标程序提权时需同权限运行） | **辅助功能**：系统设置 → 隐私与安全性 → 辅助功能 | X11 通常无需授权；Wayland 原生注入需 portal |
 | 自启方式 | HKCU `Run` | LaunchAgent | `~/.config/autostart/*.desktop` |
@@ -100,6 +100,7 @@ pnpm dev
 
 几点需要提前知道：
 
+- **Windows 用 XInput，不用 WGI**：`Windows.Gaming.Input` 只在本进程拥有前台窗口时才上报输入，而映射器恰恰要常驻托盘、在游戏位于前台时后台读取，关掉配置窗口后更是没有任何窗口；所以 Windows 构建关闭了 gilrs 默认的 WGI 后端，改用 XInput。代价是只识别 Xbox 兼容手柄（Xbox 360 / One / Series，USB、无线接收器或蓝牙均可）。PlayStation / Switch 手柄需要先用 Steam Input、DS4Windows 等工具把它伪装成 Xbox 手柄，或使用「模拟手柄」页测试。
 - **macOS 缺辅助功能权限时注入会被系统丢弃**，界面顶部会显示红色横幅并给出授权路径。首次启动会弹出系统授权提示；用 `--hidden` 自启时不会弹，需要手动去设置里勾选。
 - **Linux 的托盘依赖桌面环境**：GNOME 需要 AppIndicator 扩展，KDE 原生支持。libappindicator 后端不上报左键单击事件，所以托盘菜单里始终有一个「打开窗口」项，不要依赖"单击图标唤出窗口"。
 - **Wayland**：默认走 XWayland + XTest。原生 Wayland 注入（`wayland` / `libei` 特性）还没启用，在纯 Wayland 会话下映射可能无效。
@@ -186,7 +187,7 @@ tools/
 pnpm dev              # 开发模式
 pnpm build            # release 构建（含前端）
 pnpm typecheck        # 前端类型检查
-cargo test            # Rust 测试（47 项）
+cargo test            # Rust 测试（48 项）
 cargo clippy --all-targets
 pnpm gen:keys         # 改完 tools/gen_keys.py 后重新生成键表
 ```
@@ -201,13 +202,14 @@ pnpm gen:keys         # 改完 tools/gen_keys.py 后重新生成键表
 
 ## 测试与验证
 
-- `cargo test`：47 项通过（核心 20 项 + 应用状态 8 项 + 端到端状态流 19 项，含捕获流程、无窗口时映射继续运行、手势切换、非法绑定拒绝，以及模拟手柄驱动引擎 / 释放按键 / 喂捕获向导 / 触发长按切换 / 摇杆与扳机连续输出）。
+- `cargo test`：48 项通过（核心 20 项 + 应用状态 9 项 + 端到端状态流 19 项，含捕获流程、无窗口时映射继续运行、手势切换、非法绑定拒绝，以及模拟手柄驱动引擎 / 释放按键 / 喂捕获向导 / 触发长按切换 / 摇杆与扳机连续输出）。
 - `cool-gamepad --selftest`：引擎 13 项、捕获 2 项、v1 导入 1 项全部 PASS。
 - 手动验证（macOS release）：窗口渲染真实配置、关窗后 WebView 进程退出且 CPU 0%、第二次启动唤回窗口、`--hidden` 只进托盘、`--version` / `--selftest` 正常。
+- 手动验证（Windows debug / release，Xbox Wireless Controller 通过蓝牙连接）：`--selftest` 列出 `Xbox Controller`；《原神》位于前台、Cool Gamepad 窗口不在前台时，输入线程仍收到左摇杆、右扳机与 A / X 按键，输入映射页显示的轮询频率随之在 32–136 Hz 间变化；`pnpm typecheck` 通过。
 
 未验证：
 
-- **Windows / Linux 未在本机构建运行**（本轮在 macOS 上开发）。两个平台的依赖（gilrs 的 XInput/WGI 与 evdev、enigo 的 SendInput 与 XTest）都已编译进对应目标的代码路径，但没有实机手柄与注入测试。
+- **Linux 未在本机构建运行**。Linux 的依赖（gilrs evdev、enigo XTest）已编译进对应目标的代码路径，但没有实机手柄与注入测试。Windows 已能构建运行并验证了 XInput 的后台读取（见上），但本轮尚未验证 SendInput 的端到端按键注入。
 - 面向真实游戏的注入端到端测试未执行；首次使用建议先用记事本或「输入检测」页验证。
 - 模拟手柄的注入路径（真实按下键盘）未做端到端验证；它按设计只记录不注入。
 - 安装包（Tauri bundler）未打包验证。
