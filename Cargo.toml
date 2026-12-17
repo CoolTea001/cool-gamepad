@@ -1,0 +1,23 @@
+[workspace]
+members = ["crates/core", "crates/ipc", "crates/daemon", "crates/gui"]
+resolver = "2"
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT"
+authors = ["cool-gamepad contributors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+cool-gamepad-core = { path = "crates/core" }
+cool-gamepad-ipc = { path = "crates/ipc" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

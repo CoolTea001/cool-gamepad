@@ -1,0 +1,12 @@
+[package]
+name = "cool-gamepad-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Platform-neutral mapping model and engine for cool-gamepad"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

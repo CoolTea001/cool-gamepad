@@ -1,0 +1,33 @@
+[package]
+name = "cool-gamepad-daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Headless controller-to-keyboard mapping daemon"
+
+[[bin]]
+name = "cool-gamepad-daemon"
+path = "src/main.rs"
+
+[dependencies]
+cool-gamepad-core.workspace = true
+cool-gamepad-ipc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# SDL3 gives one gamepad API for Xbox / PlayStation / Switch pads, plus a
+# mapping database for third-party controllers and hotplug events.
+sdl3 = { version = "0.23", features = ["build-from-source-static"] }
+
+# Trim the parts of SDL we do not use; video stays on because the Windows
+# raw-input joystick backend needs it. The daemon never creates a window.
+sdl3-sys = { version = "0.7.4", default-features = false, features = [
+    "no-sdl-audio",
+    "no-sdl-gpu",
+    "no-sdl-render",
+    "no-sdl-camera",
+    "no-sdl-dialog",
+    "no-sdl-tray",
+] }
