@@ -1,4 +1,4 @@
-import type { FaceStyle, Source, Target } from '@/types/protocol'
+import type { Source, Target } from '@/types/protocol'
 
 export const BIT = Object.freeze({
   UP: 0x0001,
@@ -59,16 +59,11 @@ export const CHIP_ORDER = [
   BIT.BACK,
 ]
 
-export const FACE_LABELS: Record<FaceStyle, Record<number, string>> = {
-  xbox: { [BIT.A]: 'A', [BIT.B]: 'B', [BIT.X]: 'X', [BIT.Y]: 'Y' },
-  nintendo: { [BIT.A]: 'B', [BIT.B]: 'A', [BIT.X]: 'Y', [BIT.Y]: 'X' },
-  playstation: { [BIT.A]: '×', [BIT.B]: '○', [BIT.X]: '□', [BIT.Y]: '△' },
-}
-
-export const STYLE_NAMES: Record<FaceStyle, string> = {
-  xbox: 'Xbox',
-  nintendo: 'Nintendo',
-  playstation: 'PlayStation',
+export const FACE_LABELS: Record<number, string> = {
+  [BIT.A]: 'A',
+  [BIT.B]: 'B',
+  [BIT.X]: 'X',
+  [BIT.Y]: 'Y',
 }
 
 export const PLATFORM_NAMES: Record<string, string> = {
@@ -170,19 +165,15 @@ export function targetText(value: string | null | undefined): string {
   return replaceLabels(value, TARGET_LABELS)
 }
 
-export function styleName(style: FaceStyle | string): string {
-  return STYLE_NAMES[style as FaceStyle] || '通用'
-}
-
 export function platformName(platform: string): string {
   return PLATFORM_NAMES[platform] || platform || '未知'
 }
 
-export function faceLabel(style: FaceStyle, bit: number): string {
-  return FACE_LABELS[style]?.[bit] || FACE_LABELS.xbox[bit] || ''
+export function faceLabel(bit: number): string {
+  return FACE_LABELS[bit] || ''
 }
 
-export function buttonDisplayName(bit: number, style: FaceStyle): string {
+export function buttonDisplayName(bit: number): string {
   switch (bit) {
     case BIT.UP: return '十字键↑'
     case BIT.DOWN: return '十字键↓'
@@ -198,17 +189,17 @@ export function buttonDisplayName(bit: number, style: FaceStyle): string {
     case BIT.B:
     case BIT.X:
     case BIT.Y:
-      return faceLabel(style, bit)
+      return faceLabel(bit)
     default:
       return '按键'
   }
 }
 
-export function buttonsLabel(mask: number, style: FaceStyle): string {
+export function buttonsLabel(mask: number): string {
   const parts: string[] = []
   for (const bit of BUTTON_SEQUENCE) {
     if ((mask & bit) === 0) continue
-    const label = buttonDisplayName(bit, style)
+    const label = buttonDisplayName(bit)
     if (label && !parts.includes(label)) parts.push(label)
   }
   if (parts.length) return parts.join(' + ')

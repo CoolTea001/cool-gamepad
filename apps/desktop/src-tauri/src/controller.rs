@@ -20,9 +20,9 @@
 //! into smooth pointer motion.
 
 use cool_gamepad_core::input::{
-    FaceStyle, Pad, BTN_A, BTN_B, BTN_BACK, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT,
-    BTN_DPAD_UP, BTN_LEFT_SHOULDER, BTN_LEFT_THUMB, BTN_RIGHT_SHOULDER, BTN_RIGHT_THUMB,
-    BTN_START, BTN_X, BTN_Y,
+    Pad, BTN_A, BTN_B, BTN_BACK, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT, BTN_DPAD_UP,
+    BTN_LEFT_SHOULDER, BTN_LEFT_THUMB, BTN_RIGHT_SHOULDER, BTN_RIGHT_THUMB, BTN_START, BTN_X,
+    BTN_Y,
 };
 use gilrs::{Axis, Button, EventType, GamepadId, Gilrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,8 +111,7 @@ pub fn run(shared: Shared, stop: Arc<AtomicBool>) {
             match pick_pad(&gilrs) {
                 Some(id) => {
                     let name = gilrs.gamepad(id).name().to_string();
-                    let style = style_for(&gilrs, id);
-                    shared.with(|state, _| state.on_connect(name, style));
+                    shared.with(|state, _| state.on_connect(name));
                     current = Some(id);
                     next_read = Instant::now();
                 }
@@ -210,8 +209,8 @@ fn read_pad(gilrs: &Gilrs, id: GamepadId) -> Pad {
         ..Pad::default()
     };
 
-    // gilrs names the face buttons by position (South/East/West/North), so one
-    // mapping covers Xbox (A/B/X/Y), PlayStation (×/○/□/△) and Switch.
+    // gilrs names the face buttons by position; the Xbox layout is
+    // South = A, East = B, West = X, North = Y.
     for &(bit, button) in BUTTON_MAP {
         if pad.is_pressed(button) {
             out.buttons |= bit;
@@ -284,29 +283,6 @@ fn to_i16(value: f32) -> i16 {
 
 fn trigger(value: f32) -> u8 {
     (value.clamp(0.0, 1.0) * 255.0) as u8
-}
-
-/// Face-button labels follow the controller family: Xbox A/B/X/Y,
-/// Nintendo B/A/Y/X, PlayStation ×/○/□/△.
-fn style_for(gilrs: &Gilrs, id: GamepadId) -> FaceStyle {
-    let pad = gilrs.gamepad(id);
-    let name = pad.name().to_ascii_lowercase();
-    if name.contains("nintendo")
-        || name.contains("switch")
-        || name.contains("joy-con")
-        || pad.vendor_id() == Some(0x057E)
-    {
-        FaceStyle::Nintendo
-    } else if name.contains("playstation")
-        || name.contains("dualshock")
-        || name.contains("dualsense")
-        || name.contains("sony")
-        || pad.vendor_id() == Some(0x054C)
-    {
-        FaceStyle::PlayStation
-    } else {
-        FaceStyle::Xbox
-    }
 }
 
 /// Diagnostic report for `--selftest`.

@@ -3,7 +3,6 @@ import type {
   CaptureKind,
   KeyOption,
   Reply,
-  SimKind,
   SimStick,
   SimTrigger,
   Snapshot,
@@ -80,8 +79,8 @@ export function setAutostart(enabled: boolean): Promise<Snapshot> {
 // feeds the same engine hardware does, so the app reacts exactly as it would
 // to a real pad; the outputs are recorded for the page instead of injected.
 
-export function simConnect(kind: SimKind): Promise<Snapshot> {
-  return invoke<Reply>('sim_connect', { kind }).then(unwrap)
+export function simConnect(): Promise<Snapshot> {
+  return invoke<Reply>('sim_connect').then(unwrap)
 }
 
 export function simDisconnect(): Promise<Snapshot> {

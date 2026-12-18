@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useToast } from '@nuxt/ui/composables'
 import * as bridge from '@/lib/tauri'
 import { errorText } from '@/lib/labels'
-import type { SimKind, SimStick, SimTrigger } from '@/types/protocol'
+import type { SimStick, SimTrigger } from '@/types/protocol'
 import { useApp } from './useApp'
 
 /**
@@ -29,7 +29,6 @@ export function useVirtualPad() {
 
   const sim = computed(() => state.snapshot?.sim ?? null)
   const active = computed(() => Boolean(sim.value?.active))
-  const kind = computed<SimKind>(() => sim.value?.kind ?? 'xbox')
 
   function fail(error: unknown) {
     toast.add({
@@ -69,12 +68,12 @@ export function useVirtualPad() {
     pending.set(key, entry)
   }
 
-  async function connect(next: SimKind) {
+  async function connect() {
     if (busy.value) return
     busy.value = true
     setFastPoll('test', true)
     try {
-      await command(() => bridge.simConnect(next))
+      await command(() => bridge.simConnect())
       toast.add({
         title: '模拟手柄已连接',
         description: '现在点击手柄上的按键，Cool Gamepad 会像收到真实输入一样响应。',
@@ -129,7 +128,6 @@ export function useVirtualPad() {
   return {
     busy,
     active,
-    kind,
     sim,
     connect,
     disconnect,

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BIT, faceLabel } from '@/lib/labels'
-import type { FaceStyle, Pad } from '@/types/protocol'
+import type { Pad } from '@/types/protocol'
 
 const props = defineProps<{
   pad: Pad
-  style: FaceStyle
   connected: boolean
   /** Name of the attached controller, e.g. "Xbox Series X Controller". */
   device?: string | null
@@ -57,14 +56,13 @@ const XBOX_GLYPHS: Record<number, string> = {
   [BIT.X]: PAD_ART.letterX,
   [BIT.Y]: PAD_ART.letterY,
 }
-const xboxGlyphs = computed(() => (props.style === 'xbox' ? XBOX_GLYPHS : null))
 
 function active(bit: number): boolean {
   return props.connected && (props.pad.buttons & bit) !== 0
 }
 
 function faceGlyph(bit: number): string {
-  return faceLabel(props.style, bit)
+  return faceLabel(bit)
 }
 
 function knobTransform(x: number, y: number): string {
@@ -445,8 +443,7 @@ function releaseStick(which: 'left' | 'right') {
         @keyup="onKeyUp(BIT.Y, $event)"
       >
         <circle class="face-disc" cx="1216.5" cy="324" r="50" />
-        <path v-if="xboxGlyphs" class="face-letter" :d="xboxGlyphs[BIT.Y]" fill-rule="evenodd" />
-        <text v-else class="face-letter" x="1216.5" y="324">{{ faceGlyph(BIT.Y) }}</text>
+        <path class="face-letter" :d="XBOX_GLYPHS[BIT.Y]" fill-rule="evenodd" />
       </g>
       <g
         class="pad-btn face face-b"
@@ -461,8 +458,7 @@ function releaseStick(which: 'left' | 'right') {
         @keyup="onKeyUp(BIT.B, $event)"
       >
         <circle class="face-disc" cx="1316.5" cy="424.5" r="50" />
-        <path v-if="xboxGlyphs" class="face-letter" :d="xboxGlyphs[BIT.B]" fill-rule="evenodd" />
-        <text v-else class="face-letter" x="1316.5" y="424.5">{{ faceGlyph(BIT.B) }}</text>
+        <path class="face-letter" :d="XBOX_GLYPHS[BIT.B]" fill-rule="evenodd" />
       </g>
       <g
         class="pad-btn face face-a"
@@ -477,8 +473,7 @@ function releaseStick(which: 'left' | 'right') {
         @keyup="onKeyUp(BIT.A, $event)"
       >
         <circle class="face-disc" cx="1216.5" cy="525.5" r="50" />
-        <path v-if="xboxGlyphs" class="face-letter" :d="xboxGlyphs[BIT.A]" fill-rule="evenodd" />
-        <text v-else class="face-letter" x="1216.5" y="525.5">{{ faceGlyph(BIT.A) }}</text>
+        <path class="face-letter" :d="XBOX_GLYPHS[BIT.A]" fill-rule="evenodd" />
       </g>
       <g
         class="pad-btn face face-x"
@@ -493,8 +488,7 @@ function releaseStick(which: 'left' | 'right') {
         @keyup="onKeyUp(BIT.X, $event)"
       >
         <circle class="face-disc" cx="1115.5" cy="424.5" r="50" />
-        <path v-if="xboxGlyphs" class="face-letter" :d="xboxGlyphs[BIT.X]" fill-rule="evenodd" />
-        <text v-else class="face-letter" x="1115.5" y="424.5">{{ faceGlyph(BIT.X) }}</text>
+        <path class="face-letter" :d="XBOX_GLYPHS[BIT.X]" fill-rule="evenodd" />
       </g>
 
       <!-- Right stick. Pressing it is R3. -->

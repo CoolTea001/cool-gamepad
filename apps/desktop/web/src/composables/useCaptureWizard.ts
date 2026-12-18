@@ -148,7 +148,7 @@ export function useCaptureWizard() {
 
     if (wizard.kind === 'binding' && wizard.step === 'source') {
       wizard.source = { type: 'buttons', mask: captured }
-      wizard.sourceLabel = sourceText(snapshot.capture.captured_label) || buttonsLabel(captured, snapshot.style)
+      wizard.sourceLabel = sourceText(snapshot.capture.captured_label) || buttonsLabel(captured)
       wizard.step = 'target'
       wizard.held = []
       wizard.keys = []

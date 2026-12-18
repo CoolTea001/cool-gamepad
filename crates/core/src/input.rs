@@ -50,38 +50,6 @@ pub const BUTTONS: &[(u16, &str)] = &[
     (BTN_Y, "Y"),
 ];
 
-/// Face-button printing of the controller family. Physical positions drive the
-/// labels: `BTN_A` is always the south button, so a Switch pad prints it "B".
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FaceStyle {
-    #[default]
-    Xbox,
-    Nintendo,
-    PlayStation,
-}
-
-impl FaceStyle {
-    /// Printed label for a face button, following its physical position.
-    pub fn label(self, bit: u16) -> &'static str {
-        match (self, bit) {
-            (FaceStyle::Xbox, BTN_A) => "A",
-            (FaceStyle::Xbox, BTN_B) => "B",
-            (FaceStyle::Xbox, BTN_X) => "X",
-            (FaceStyle::Xbox, BTN_Y) => "Y",
-            (FaceStyle::Nintendo, BTN_A) => "B",
-            (FaceStyle::Nintendo, BTN_B) => "A",
-            (FaceStyle::Nintendo, BTN_X) => "Y",
-            (FaceStyle::Nintendo, BTN_Y) => "X",
-            (FaceStyle::PlayStation, BTN_A) => "×",
-            (FaceStyle::PlayStation, BTN_B) => "○",
-            (FaceStyle::PlayStation, BTN_X) => "□",
-            (FaceStyle::PlayStation, BTN_Y) => "△",
-            _ => "",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pad {
     pub connected: bool,
@@ -100,14 +68,8 @@ impl Pad {
     }
 }
 
-/// Human-readable label for one button bit in the controller's family style.
-pub fn button_label(style: FaceStyle, bit: u16) -> Option<&'static str> {
-    if bit & FACE_MASK != 0 {
-        let label = style.label(bit);
-        if !label.is_empty() {
-            return Some(label);
-        }
-    }
+/// Human-readable label for one Xbox-layout button bit.
+pub fn button_label(bit: u16) -> Option<&'static str> {
     BUTTONS
         .iter()
         .find(|(candidate, _)| *candidate == bit)
@@ -115,16 +77,14 @@ pub fn button_label(style: FaceStyle, bit: u16) -> Option<&'static str> {
 }
 
 /// `LB + X`, `A + B`, ... for a button mask.
-pub fn buttons_label(mask: u16, style: FaceStyle) -> String {
+pub fn buttons_label(mask: u16) -> String {
     let mut parts: Vec<&str> = Vec::new();
-    for &(bit, _) in BUTTONS {
+    for &(bit, label) in BUTTONS {
         if mask & bit == 0 {
             continue;
         }
-        if let Some(label) = button_label(style, bit) {
-            if !label.is_empty() && !parts.contains(&label) {
-                parts.push(label);
-            }
+        if !parts.contains(&label) {
+            parts.push(label);
         }
     }
     if parts.is_empty() {
@@ -143,17 +103,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn labels_follow_controller_family() {
-        assert_eq!(buttons_label(BTN_A | BTN_B, FaceStyle::Xbox), "A + B");
-        assert_eq!(buttons_label(BTN_A | BTN_B, FaceStyle::Nintendo), "B + A");
+    fn buttons_use_xbox_letters() {
+        assert_eq!(buttons_label(BTN_A | BTN_B), "A + B");
         assert_eq!(
-            buttons_label(BTN_A | BTN_LEFT_SHOULDER, FaceStyle::PlayStation),
-            "LB + ×"
+            buttons_label(BTN_A | BTN_LEFT_SHOULDER),
+            "LB + A"
         );
+        assert_eq!(buttons_label(BTN_X | BTN_Y), "X + Y");
     }
 
     #[test]
     fn empty_mask_prints_none() {
-        assert_eq!(buttons_label(0, FaceStyle::Xbox), "None");
+        assert_eq!(buttons_label(0), "None");
     }
 }

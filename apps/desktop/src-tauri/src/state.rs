@@ -7,11 +7,11 @@
 //! because mapping never lived in the window.
 
 use cool_gamepad_core::capture::ComboCapture;
-use cool_gamepad_core::input::{button_label, buttons_label, FaceStyle, Pad, BUTTONS};
+use cool_gamepad_core::input::{button_label, buttons_label, Pad, BUTTONS};
 use cool_gamepad_core::mapping::{
     self, output_label, Config, Engine, Output, Source, Target, ToggleWatch,
 };
-use cool_gamepad_core::sim::{SimKind, SimPad, SimStick, SimTrigger};
+use cool_gamepad_core::sim::{SimPad, SimStick, SimTrigger};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -63,7 +63,6 @@ pub struct CaptureView {
 pub struct SimView {
     /// True while the virtual pad stands in for hardware.
     pub active: bool,
-    pub kind: SimKind,
     pub buttons: u16,
     pub lt: u8,
     pub rt: u8,
@@ -91,7 +90,6 @@ pub struct Snapshot {
     pub platform: String,
     pub pad: Pad,
     pub device: Option<String>,
-    pub style: FaceStyle,
     pub poll_hz: u32,
     pub error: Option<String>,
     pub enabled: bool,
@@ -140,7 +138,6 @@ pub struct AppState {
     engine: Engine,
     prev_pad: Pad,
     pad: Pad,
-    style: FaceStyle,
     device: Option<String>,
     poll_hz: u32,
     error: Option<String>,
@@ -164,7 +161,6 @@ impl AppState {
             engine: Engine::new(),
             prev_pad: Pad::default(),
             pad: Pad::default(),
-            style: FaceStyle::Xbox,
             device: None,
             poll_hz: 0,
             error,
@@ -198,9 +194,8 @@ impl AppState {
             }
     }
 
-    pub fn on_connect(&mut self, device: String, style: FaceStyle) {
+    pub fn on_connect(&mut self, device: String) {
         self.device = Some(device.clone());
-        self.style = style;
         self.push_log("CONTROLLER", format!("connected: {device}"));
     }
 
@@ -337,18 +332,14 @@ impl AppState {
 
     /// Turns the virtual controller on or off. Switching it off releases
     /// everything it was holding, exactly like unplugging hardware.
-    pub fn sim_connect(&mut self, kind: SimKind) -> Result<(), String> {
-        if self.sim.pad.on && self.sim.pad.kind != kind {
-            return Err("请先断开当前模拟手柄，再切换手柄类型。".to_string());
-        }
+    pub fn sim_connect(&mut self) -> Result<(), String> {
         let was_on = self.sim.pad.on;
-        self.sim.pad = self.sim.pad.connect(kind);
+        self.sim.pad = self.sim.pad.connect();
         self.sim.trace.clear();
         self.sim.hit.clear();
         if !was_on {
-            self.device = Some(kind.device_name().to_string());
-            self.style = kind.face_style();
-            self.push_log("SIM", format!("virtual pad connected: {}", kind.device_name()));
+            self.device = Some("Xbox Virtual Controller".to_string());
+            self.push_log("SIM", "virtual pad connected: Xbox Virtual Controller");
         }
         // A wizard opened before the pad arrived must not treat the pad's
         // resting state as a chord, so the baseline restarts with it.
@@ -380,7 +371,6 @@ impl AppState {
         self.pad = Pad::default();
         self.prev_pad = Pad::default();
         self.device = None;
-        self.style = FaceStyle::Xbox;
         self.poll_hz = 0;
         self.push_log("SIM", "virtual pad disconnected");
     }
@@ -504,7 +494,7 @@ impl AppState {
         for (index, binding) in self.config.bindings.iter().enumerate() {
             bindings.push(BindingView {
                 index,
-                source_label: mapping::source_label(binding.source, self.style),
+                source_label: mapping::source_label(binding.source),
                 target_label: mapping::target_label(&binding.target),
                 active: self.engine.is_active(index, now),
                 source: binding.source,
@@ -517,7 +507,7 @@ impl AppState {
                 active: true,
                 kind: Some(capture.kind),
                 captured_buttons: capture.captured,
-                captured_label: capture.captured.map(|mask| buttons_label(mask, self.style)),
+                captured_label: capture.captured.map(buttons_label),
             },
             None => CaptureView::default(),
         };
@@ -528,7 +518,6 @@ impl AppState {
 
         let sim = SimView {
             active: self.sim.pad.on,
-            kind: self.sim.pad.kind,
             buttons: self.sim.pad.buttons,
             lt: self.sim.pad.lt,
             rt: self.sim.pad.rt,
@@ -545,7 +534,6 @@ impl AppState {
             platform: crate::PLATFORM.to_string(),
             pad: self.pad,
             device: self.device.clone(),
-            style: self.style,
             poll_hz: self.poll_hz,
             error: self.error.clone(),
             enabled: self.config.enabled,
@@ -553,7 +541,7 @@ impl AppState {
             toggle_combo_label: self
                 .config
                 .toggle_combo
-                .map(|mask| buttons_label(mask, self.style)),
+                .map(buttons_label),
             bindings,
             capture,
             sim,
@@ -653,7 +641,7 @@ impl AppState {
             if changed & bit == 0 {
                 continue;
             }
-            let label = button_label(self.style, bit).unwrap_or("Button");
+            let label = button_label(bit).unwrap_or("Button");
             if next.buttons & bit != 0 {
                 self.press_at.insert(bit, now);
                 self.push_log(label, "down");
@@ -768,7 +756,7 @@ mod tests {
         let injector = injector();
         let mut state = state();
         let now = Instant::now();
-        state.on_connect("Test Pad".to_string(), FaceStyle::Xbox);
+        state.on_connect("Test Pad".to_string());
         state.on_pad(
             Pad {
                 connected: true,

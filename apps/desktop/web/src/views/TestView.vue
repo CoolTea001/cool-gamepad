@@ -1,28 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useToast } from '@nuxt/ui/composables'
 import { useApp } from '@/composables/useApp'
 import { useVirtualPad } from '@/composables/useVirtualPad'
-import { BIT, faceLabel, formatTime, sourceText, styleName, targetText } from '@/lib/labels'
-import type { FaceStyle, Pad, SimKind } from '@/types/protocol'
+import { formatTime, sourceText, targetText } from '@/lib/labels'
+import type { Pad } from '@/types/protocol'
 
 const { state, setFastPoll } = useApp()
 const pad = useVirtualPad()
 const toast = useToast()
-
-const KINDS: { value: SimKind; label: string; hint: string }[] = [
-  { value: 'xbox', label: 'Xbox', hint: '面键印 A / B / X / Y' },
-  { value: 'switch', label: 'Switch', hint: '面键印 B / A / Y / X（位置相同）' },
-  { value: 'playstation', label: 'PlayStation', hint: '面键印 × / ○ / □ / △' },
-]
-
-const STYLE_FOR: Record<SimKind, FaceStyle> = {
-  xbox: 'xbox',
-  switch: 'nintendo',
-  playstation: 'playstation',
-}
-
-const chosen = ref<SimKind>('xbox')
 
 const snapshot = computed(() => state.snapshot)
 const sim = computed(() => snapshot.value?.sim ?? null)
@@ -37,25 +23,13 @@ const padState = computed<Pad>(() => snapshot.value?.pad ?? {
   rx: 0,
   ry: 0,
 })
-const style = computed<FaceStyle>(() => (connected.value ? STYLE_FOR[sim.value?.kind ?? 'xbox'] : 'xbox'))
 const outputs = computed(() => sim.value?.outputs ?? [])
 const hit = computed(() => new Set(sim.value?.hit ?? []))
 const bindings = computed(() => snapshot.value?.bindings ?? [])
 
-async function pick(next: SimKind) {
-  chosen.value = next
-  // Switching family while connected is rejected by the backend; disconnect
-  // first, then come back as the requested pad.
-  if (connected.value) {
-    if (sim.value?.kind === next) return
-    await pad.disconnect()
-  }
-  await pad.connect(next)
-}
-
 async function toggle() {
   if (connected.value) await pad.disconnect()
-  else await pad.connect(chosen.value)
+  else await pad.connect()
 }
 
 onMounted(() => setFastPoll('test', true))
@@ -65,10 +39,6 @@ onBeforeUnmount(() => {
   // The pad itself stays connected: it is a device, not a page. Closing the
   // window disconnects it (the Rust side does that on window destroy).
 })
-
-function faceName(bit: number): string {
-  return faceLabel(style.value, bit)
-}
 
 function copyTrace() {
   const lines = outputs.value
@@ -127,21 +97,8 @@ function copyTrace() {
               aria-hidden="true"
             />
             <span class="text-[13px] font-medium text-highlighted">
-              {{ connected ? `${styleName(style)} 模拟手柄` : '未连接模拟手柄' }}
+              {{ connected ? 'Xbox 模拟手柄' : '未连接模拟手柄' }}
             </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="手柄类型">
-            <UButton
-              v-for="option in KINDS"
-              :key="option.value"
-              size="xs"
-              :color="chosen === option.value ? 'primary' : 'neutral'"
-              :variant="chosen === option.value ? 'soft' : 'outline'"
-              :label="option.label"
-              :title="option.hint"
-              @click="pick(option.value)"
-            />
           </div>
         </header>
 
@@ -163,7 +120,6 @@ function copyTrace() {
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
           <ControllerDiagram
             :pad="padState"
-            :style="style"
             :connected="connected"
             :device="snapshot?.device ?? null"
             interactive
@@ -254,7 +210,7 @@ function copyTrace() {
             <dd class="text-right tabular-nums text-default">{{ padState.rx }}, {{ padState.ry }}</dd>
             <dt class="text-dimmed">设备</dt>
             <dd class="truncate text-right text-default" :title="snapshot?.device ?? '—'">
-              {{ connected ? faceName(BIT.A) + ' 面键' : '—' }}
+              {{ connected ? (snapshot?.device ?? 'Xbox') : '—' }}
             </dd>
           </dl>
         </section>

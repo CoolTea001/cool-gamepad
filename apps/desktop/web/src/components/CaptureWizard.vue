@@ -51,7 +51,7 @@ const live = computed(() => {
     const text = !current
       ? '正在读取手柄…'
       : mask
-        ? buttonsLabel(mask, current.style)
+        ? buttonsLabel(mask)
         : connected.value
           ? '等待手柄输入…'
           : '未连接手柄'

@@ -60,7 +60,6 @@ onMounted(() => {
         "
       >
         <div class="app-backdrop pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-        <AppTopbar v-if="!fullBleed" />
 
         <main
           :class="

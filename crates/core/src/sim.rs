@@ -8,47 +8,13 @@
 //! Only *state* lives here. Timing, delivery to the state machine and the
 //! decision not to inject belong to the caller.
 
-use crate::input::{FaceStyle, Pad, BUTTON_MASK};
+use crate::input::{Pad, BUTTON_MASK};
 use serde::{Deserialize, Serialize};
-
-/// Virtual controller presented by the test page.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SimKind {
-    #[default]
-    Xbox,
-    #[serde(rename = "switch")]
-    Switch,
-    PlayStation,
-}
-
-impl SimKind {
-    /// Label printed in the device row, e.g. `Xbox 虚拟手柄`.
-    pub fn device_name(self) -> &'static str {
-        match self {
-            Self::Xbox => "Xbox Virtual Controller",
-            Self::Switch => "Switch Pro Virtual Controller",
-            Self::PlayStation => "PlayStation Virtual Controller",
-        }
-    }
-
-    /// Face-button printing of the family this pad emulates. The physical
-    /// positions are shared, which is exactly why one virtual pad can stand in
-    /// for all three.
-    pub fn face_style(self) -> FaceStyle {
-        match self {
-            Self::Xbox => FaceStyle::Xbox,
-            Self::Switch => FaceStyle::Nintendo,
-            Self::PlayStation => FaceStyle::PlayStation,
-        }
-    }
-}
 
 /// What the test page is currently holding down.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SimPad {
     pub on: bool,
-    pub kind: SimKind,
     pub buttons: u16,
     pub lt: u8,
     pub rt: u8,
@@ -72,10 +38,9 @@ impl SimPad {
     }
 
     /// Turns the virtual pad on with nothing pressed, as if it was just
-    /// plugged in.
-    pub fn connect(mut self, kind: SimKind) -> Self {
+    /// plugged in. It always uses the Xbox layout.
+    pub fn connect(mut self) -> Self {
         self.on = true;
-        self.kind = kind;
         self.rest()
     }
 
@@ -162,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_connected_sim_pad_reports_connected() {
-        let pad = SimPad::default().connect(SimKind::Switch).pad();
+        let pad = SimPad::default().connect().pad();
         assert!(pad.connected);
         assert_eq!(pad.buttons, 0);
     }
@@ -170,7 +135,7 @@ mod tests {
     #[test]
     fn buttons_are_filtered_to_known_bits() {
         let sim = SimPad::default()
-            .connect(SimKind::Xbox)
+            .connect()
             .with_buttons(0xFFFF);
         assert_eq!(sim.buttons, BUTTON_MASK);
         assert_eq!(sim.pad().buttons, BUTTON_MASK);
@@ -179,7 +144,7 @@ mod tests {
     #[test]
     fn pressing_and_releasing_a_button_only_touches_that_bit() {
         let sim = SimPad::default()
-            .connect(SimKind::Xbox)
+            .connect()
             .set_button(BTN_A, true)
             .set_button(BTN_DPAD_LEFT, true)
             .set_button(BTN_A, false);
@@ -189,7 +154,7 @@ mod tests {
     #[test]
     fn releasing_the_virtual_pad_zeroes_every_field() {
         let sim = SimPad::default()
-            .connect(SimKind::PlayStation)
+            .connect()
             .set_button(BTN_A, true)
             .set_trigger(SimTrigger::Lt, 200)
             .set_stick(SimStick::Right, 9000, -9000)
@@ -197,22 +162,5 @@ mod tests {
         let pad = sim.pad();
         assert!(!pad.connected);
         assert_eq!(pad, Pad::default());
-    }
-
-    #[test]
-    fn families_map_to_face_styles() {
-        assert_eq!(SimKind::Xbox.face_style(), FaceStyle::Xbox);
-        assert_eq!(SimKind::Switch.face_style(), FaceStyle::Nintendo);
-        assert_eq!(SimKind::PlayStation.face_style(), FaceStyle::PlayStation);
-    }
-
-    #[test]
-    fn serde_uses_the_ui_spelling() {
-        assert_eq!(
-            serde_json::to_string(&SimKind::Switch).unwrap(),
-            "\"switch\""
-        );
-        let parsed: SimKind = serde_json::from_str("\"playstation\"").unwrap();
-        assert_eq!(parsed, SimKind::PlayStation);
     }
 }

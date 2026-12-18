@@ -12,10 +12,10 @@ pub mod legacy;
 pub mod mapping;
 pub mod sim;
 
-pub use input::{FaceStyle, Pad};
+pub use input::Pad;
 pub use keys::KeyCode;
 pub use mapping::{Binding, Config, Engine, MouseButton, Output, Source, Target, ToggleWatch};
-pub use sim::{SimKind, SimPad, SimStick, SimTrigger};
+pub use sim::{SimPad, SimStick, SimTrigger};
 
 /// Text report used by `cool-gamepad --selftest`.
 pub fn selftest_report() -> String {

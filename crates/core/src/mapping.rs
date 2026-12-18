@@ -11,7 +11,7 @@
 // * Keys are reference counted, so two bindings that emit the same key cannot
 //   release it from under each other.
 
-use crate::input::{buttons_label, FaceStyle, Pad, BTN_A, BTN_B};
+use crate::input::{buttons_label, Pad, BTN_A, BTN_B};
 use crate::keys::KeyCode;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -103,6 +103,16 @@ struct ConfigFile {
     toggle_combo: Option<u16>,
     #[serde(default)]
     bindings: Vec<Binding>,
+    /// Written briefly by the unfinished multi-profile build. Read back as
+    /// the first profile's single binding list and saved as v2 again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    profiles: Vec<StoredProfile>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredProfile {
+    #[serde(default)]
+    bindings: Vec<Binding>,
 }
 
 fn default_enabled() -> bool {
@@ -182,6 +192,7 @@ impl Config {
             enabled: self.enabled,
             toggle_combo: self.toggle_combo,
             bindings: self.bindings.clone(),
+            profiles: Vec::new(),
         };
         serde_json::to_string_pretty(&file).unwrap_or_else(|_| "{}".to_string())
     }
@@ -190,19 +201,27 @@ impl Config {
         let text = text.trim_start_matches('\u{feff}');
         let file: ConfigFile =
             serde_json::from_str(text).map_err(|e| format!("invalid config JSON: {e}"))?;
-        if file.version != 2 {
-            return Err(format!(
-                "unsupported config version {} (expected 2)",
-                file.version
-            ));
-        }
+        let bindings = match file.version {
+            2 => file.bindings,
+            // Collapse the short-lived multi-profile format back to the one
+            // scheme the app now saves: the first (default) profile wins.
+            3 => file
+                .profiles
+                .into_iter()
+                .next()
+                .map(|profile| profile.bindings)
+                .unwrap_or_default(),
+            version => {
+                return Err(format!("unsupported config version {version} (expected 2)"));
+            }
+        };
         let mut config = Config {
             enabled: file.enabled,
             toggle_combo: file.toggle_combo.filter(|mask| *mask != 0),
             bindings: Vec::new(),
             generation: 1,
         };
-        for binding in file.bindings {
+        for binding in bindings {
             if matches!(binding.source, Source::Buttons { mask: 0 }) {
                 continue;
             }
@@ -303,9 +322,9 @@ impl ToggleWatch {
 }
 
 /// Human readable source, e.g. `LB + X`, `Right Stick`, `LT`.
-pub fn source_label(source: Source, style: FaceStyle) -> String {
+pub fn source_label(source: Source) -> String {
     match source {
-        Source::Buttons { mask } => buttons_label(mask, style),
+        Source::Buttons { mask } => buttons_label(mask),
         Source::RightStick => "Right Stick".to_string(),
         Source::Lt => "LT".to_string(),
         Source::Rt => "RT".to_string(),
@@ -1063,6 +1082,37 @@ mod tests {
         assert!(json.contains("\"Space\""));
         let parsed = Config::from_json(&json).unwrap();
         assert_eq!(parsed.bindings, config.bindings);
+    }
+
+    #[test]
+    fn an_unfinished_profile_config_collapses_to_its_first_profile() {
+        let json = r#"{
+            "version": 3,
+            "enabled": false,
+            "toggle_combo": 48,
+            "profiles": [
+                {
+                    "id": 1,
+                    "name": "默认方案",
+                    "bindings": [
+                        { "source": { "type": "lt" }, "target": { "type": "wheel_down" } }
+                    ]
+                },
+                { "id": 2, "name": "方案 1", "bindings": [] }
+            ],
+            "active_profile": 2
+        }"#;
+        let config = Config::from_json(json).unwrap();
+        assert!(!config.enabled);
+        assert_eq!(config.toggle_combo, Some(48));
+        assert_eq!(config.bindings.len(), 1);
+        assert_eq!(config.bindings[0].source, Source::Lt);
+        assert!(config.bindings[0].target == Target::WheelDown);
+
+        let saved = config.to_json();
+        assert!(saved.contains("\"version\": 2"));
+        assert!(!saved.contains("profiles"));
+        assert_eq!(Config::from_json(&saved).unwrap().bindings, config.bindings);
     }
 
     #[test]

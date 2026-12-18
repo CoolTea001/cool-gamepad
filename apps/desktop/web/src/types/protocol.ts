@@ -8,8 +8,6 @@ export interface KeyOption {
   label: string
 }
 
-export type FaceStyle = 'xbox' | 'nintendo' | 'playstation'
-
 export interface Pad {
   connected: boolean
   buttons: number
@@ -38,9 +36,6 @@ export type Target =
 
 export type CaptureKind = 'binding' | 'toggle'
 
-/** Virtual controller families the test page can present. */
-export type SimKind = 'xbox' | 'switch' | 'playstation'
-
 export type SimTrigger = 'lt' | 'rt'
 
 export type SimStick = 'left' | 'right'
@@ -53,7 +48,6 @@ export interface SimOutput {
 /** What the test page sees of the virtual controller. */
 export interface SimView {
   active: boolean
-  kind: SimKind
   buttons: number
   lt: number
   rt: number
@@ -92,7 +86,6 @@ export interface Snapshot {
   platform: string
   pad: Pad
   device: string | null
-  style: FaceStyle
   poll_hz: number
   error: string | null
   enabled: boolean

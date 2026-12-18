@@ -1,7 +1,7 @@
 import { computed, watch } from 'vue'
 import { BIT } from '@/lib/labels'
 import * as bridge from '@/lib/tauri'
-import type { SimKind, Snapshot } from '@/types/protocol'
+import type { Snapshot } from '@/types/protocol'
 import { useApp } from './useApp'
 
 /**
@@ -66,7 +66,6 @@ const held = new Set<string>()
 let installed = false
 let active = false
 let applySnapshot: ((snapshot: Snapshot) => void) | null = null
-let currentKind: () => SimKind = () => 'xbox'
 /** Connecting is only offered on the test page; disconnecting works anywhere. */
 let onTestPage = () => false
 
@@ -192,11 +191,10 @@ export function useSimShortcuts(routeName: () => string | undefined) {
   applySnapshot = (snapshot) => {
     state.snapshot = snapshot
   }
-  currentKind = () => state.snapshot?.sim.kind ?? 'xbox'
   toggle = async () => {
     const off = await command(() => bridge.simDisconnect())
     if (!off.sim.active) {
-      return command(() => bridge.simConnect(currentKind()))
+      return command(() => bridge.simConnect())
     }
     return off
   }

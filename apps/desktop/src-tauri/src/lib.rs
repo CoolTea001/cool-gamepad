@@ -20,7 +20,7 @@ mod tray;
 
 use cool_gamepad_core::keys::{self, KeyOption};
 use cool_gamepad_core::mapping::{Source, Target};
-use cool_gamepad_core::sim::{SimKind, SimStick, SimTrigger};
+use cool_gamepad_core::sim::{SimStick, SimTrigger};
 use serde::Serialize;
 use state::{AppState, CaptureKind, Shared, Snapshot};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -168,8 +168,8 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Reply {
 // pad, but the outputs are recorded instead of injected.
 
 #[tauri::command]
-fn sim_connect(app: AppHandle, kind: SimKind) -> Reply {
-    apply(&app, |state, _| state.sim_connect(kind))
+fn sim_connect(app: AppHandle) -> Reply {
+    apply(&app, |state, _| state.sim_connect())
 }
 
 #[tauri::command]

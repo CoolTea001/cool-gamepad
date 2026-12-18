@@ -11,7 +11,6 @@ import {
   sameSource,
   sameTarget,
   sourceText,
-  styleName,
   targetText,
 } from '@/lib/labels'
 import type { Preset } from '@/lib/labels'
@@ -33,7 +32,7 @@ const deviceSub = computed(() => {
   const current = snapshot.value
   if (!current) return '正在连接…'
   if (!connected.value) return '连接手柄后即可开始映射'
-  return `${current.poll_hz} Hz · ${styleName(current.style)} 手柄`
+  return `${current.poll_hz} Hz · Xbox 手柄`
 })
 const appValue = computed(() => (snapshot.value ? `v${snapshot.value.version}` : '—'))
 const appSub = computed(() => {

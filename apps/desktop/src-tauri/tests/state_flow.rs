@@ -3,10 +3,10 @@
 //! the same `AppState` methods the Tauri commands call, in the order a user
 //! would trigger them.
 
-use cool_gamepad_core::input::{FaceStyle, Pad, BTN_A, BTN_B, BTN_BACK, BTN_START};
+use cool_gamepad_core::input::{Pad, BTN_A, BTN_B, BTN_BACK, BTN_START};
 use cool_gamepad_core::keys::KeyCode;
 use cool_gamepad_core::mapping::{Config, Source, Target};
-use cool_gamepad_core::sim::{SimKind, SimTrigger};
+use cool_gamepad_core::sim::SimTrigger;
 use cool_gamepad::state::{AppState, CaptureKind, Shared};
 use std::time::{Duration, Instant};
 
@@ -40,7 +40,7 @@ fn the_full_capture_flow_adds_a_binding() {
     let now = Instant::now();
 
     shared.with(|state, injector| {
-        state.on_connect("Test Pad".into(), cool_gamepad_core::input::FaceStyle::Xbox);
+        state.on_connect("Test Pad".into());
         state.on_pad(resting_pad(), now, injector);
 
         // The window opens the wizard.
@@ -94,7 +94,7 @@ fn mapping_runs_without_the_window_polling() {
     let now = Instant::now();
 
     shared.with(|state, injector| {
-        state.on_connect("Test Pad".into(), cool_gamepad_core::input::FaceStyle::Xbox);
+        state.on_connect("Test Pad".into());
         state.on_pad(resting_pad(), now, injector);
     });
 
@@ -147,7 +147,7 @@ fn the_toggle_gesture_can_pause_and_resume_mapping() {
     let now = Instant::now();
 
     shared.with(|state, injector| {
-        state.on_connect("Test Pad".into(), cool_gamepad_core::input::FaceStyle::Xbox);
+        state.on_connect("Test Pad".into());
         // Release first so the gesture is armed.
         state.on_pad(resting_pad(), now, injector);
         // Hold the combo past the two second threshold.
@@ -206,7 +206,7 @@ fn the_virtual_pad_drives_the_same_engine_as_hardware() {
     let now = Instant::now();
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         assert!(state.sim_pad().on);
     });
 
@@ -242,7 +242,7 @@ fn a_virtual_button_release_releases_the_mapped_key() {
     let shared = shared(config);
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::PlayStation).unwrap();
+        state.sim_connect().unwrap();
         state.sim_button(BTN_B, true, Instant::now()).unwrap();
         state.sim_button(BTN_B, false, Instant::now()).unwrap();
     });
@@ -270,7 +270,7 @@ fn switching_the_virtual_pad_off_releases_everything() {
     let shared = shared(config);
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Switch).unwrap();
+        state.sim_connect().unwrap();
         state.sim_button(BTN_A, true, Instant::now()).unwrap();
         state.sim_disconnect();
     });
@@ -303,7 +303,7 @@ fn the_virtual_pad_feeds_the_capture_wizard() {
     let now = Instant::now();
 
     shared.with(|state, injector| {
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         state.start_capture(CaptureKind::Binding, injector).unwrap();
         state.sim_button(BTN_A | BTN_B, true, now).unwrap();
         state.sim_button(BTN_A | BTN_B, false, now).unwrap();
@@ -323,7 +323,7 @@ fn a_held_virtual_trigger_keeps_emitting_wheel_output() {
     let start = Instant::now();
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         state.sim_trigger(SimTrigger::Lt, 255, start).unwrap();
         // The controller thread re-feeds the pad on a timer; emulate a few
         // ticks so the wheel accumulator passes a whole notch.
@@ -349,7 +349,7 @@ fn the_virtual_pad_can_flip_the_mapping_gesture() {
     let start = Instant::now();
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         state.sim_button(BTN_START | BTN_BACK, true, start).unwrap();
         for step in 1..=30 {
             state.sim_button(
@@ -368,32 +368,17 @@ fn the_virtual_pad_can_flip_the_mapping_gesture() {
 }
 
 #[test]
-fn connecting_a_different_family_while_connected_is_rejected() {
+fn the_virtual_pad_uses_xbox_face_labels() {
     let shared = shared(Config::default());
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Xbox).unwrap();
-        let error = state.sim_connect(SimKind::Switch).unwrap_err();
-        assert!(error.contains("切换"), "got: {error}");
-        // Disconnecting first is the supported path.
-        state.sim_disconnect();
-        state.sim_connect(SimKind::Switch).unwrap();
-        assert_eq!(state.sim_pad().kind, SimKind::Switch);
-    });
-}
-
-#[test]
-fn the_virtual_pad_reports_its_family_face_labels() {
-    let shared = shared(Config::default());
-    shared.with(|state, _| {
-        state.sim_connect(SimKind::Switch).unwrap();
+        state.sim_connect().unwrap();
         state.sim_button(BTN_A, true, Instant::now()).unwrap();
     });
     let snapshot = shared.snapshot(Instant::now());
-    assert_eq!(snapshot.style, FaceStyle::Nintendo);
     assert_eq!(snapshot.bindings.len(), 0);
     assert!(
-        snapshot.log.iter().any(|row| row.label == "B"),
-        "a Switch pad prints the south button as B, got {:?}",
+        snapshot.log.iter().any(|row| row.label == "A"),
+        "the virtual pad prints the south button as A, got {:?}",
         snapshot.log
     );
 }
@@ -407,7 +392,7 @@ fn a_capture_started_before_the_virtual_pad_connects_still_works() {
 
     shared.with(|state, injector| {
         state.start_capture(CaptureKind::Binding, injector).unwrap();
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         assert!(state.snapshot(now, injector).capture.active);
         state.sim_button(BTN_A, true, now).unwrap();
         state.sim_button(BTN_A, false, now).unwrap();
@@ -430,7 +415,7 @@ fn the_virtual_pad_reports_real_engine_output_with_timestamps() {
     let shared = shared(config);
 
     shared.with(|state, _| {
-        state.sim_connect(SimKind::Xbox).unwrap();
+        state.sim_connect().unwrap();
         state.sim_button(BTN_A, true, Instant::now()).unwrap();
     });
 
@@ -445,16 +430,14 @@ fn the_virtual_pad_reports_real_engine_output_with_timestamps() {
 }
 
 #[test]
-fn disconnecting_the_virtual_pad_restores_the_hardware_face_style() {
+fn disconnecting_the_virtual_pad_clears_the_device() {
     let shared = shared(Config::default());
     shared.with(|state, _| {
-        state.sim_connect(SimKind::PlayStation).unwrap();
-        assert_eq!(state.sim_pad().kind, SimKind::PlayStation);
+        state.sim_connect().unwrap();
         state.sim_disconnect();
     });
 
     let snapshot = shared.snapshot(Instant::now());
-    assert_eq!(snapshot.style, FaceStyle::Xbox);
     assert!(snapshot.device.is_none());
     assert!(!snapshot.sim.active);
 }
