@@ -192,11 +192,6 @@ function releaseStick(which: 'left' | 'right') {
       aria-label="实时手柄状态"
     >
       <defs>
-        <!-- Activated buttons light up with a soft clay gradient instead of a flat fill. -->
-        <radialGradient id="pad-active" cx="50%" cy="50%" r="50%">
-          <stop offset="0" class="pad-active-from" />
-          <stop offset="1" class="pad-active-to" />
-        </radialGradient>
         <!-- Each d-pad arm fades from its outer edge toward the pad centre. -->
         <linearGradient id="pad-active-up" gradientUnits="userSpaceOnUse" x1="659.5" y1="546" x2="659.5" y2="617.5">
           <stop offset="0" class="pad-active-from" />
@@ -677,7 +672,7 @@ function releaseStick(which: 'left' | 'right') {
 }
 
 .shoulder.is-on .shoulder-shape {
-  fill: url(#pad-active);
+  fill: var(--ui-primary);
 }
 
 .guide-logo {
@@ -691,7 +686,7 @@ function releaseStick(which: 'left' | 'right') {
 }
 
 .trigger-fill {
-  fill: url(#pad-active);
+  fill: var(--ui-primary);
   transition: opacity 0.05s linear;
 }
 
@@ -733,7 +728,7 @@ function releaseStick(which: 'left' | 'right') {
 }
 
 .stick.is-on .stick-cap {
-  fill: url(#pad-active);
+  fill: var(--ui-primary);
 }
 
 .stick.is-on .stick-ticks {
@@ -792,7 +787,7 @@ function releaseStick(which: 'left' | 'right') {
 }
 
 .mini.is-on .mini-disc {
-  fill: url(#pad-active);
+  fill: var(--ui-primary);
 }
 
 .mini.is-on .mini-icon {
@@ -832,7 +827,7 @@ function releaseStick(which: 'left' | 'right') {
 }
 
 .face.is-on .face-disc {
-  fill: url(#pad-active);
+  fill: var(--ui-primary);
   filter: drop-shadow(0 0 7px color-mix(in oklab, var(--ui-primary) 58%, transparent));
 }
 
