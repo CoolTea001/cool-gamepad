@@ -27,6 +27,6 @@ onBeforeUnmount(() => setFastPoll('input', false))
 
 <template>
   <div class="relative flex min-h-0 flex-1 overflow-hidden">
-    <ControllerDiagram :pad="pad" :style="padStyle" :connected="connected" />
+    <ControllerDiagram :pad="pad" :style="padStyle" :connected="connected" :device="snapshot?.device ?? null" />
   </div>
 </template>

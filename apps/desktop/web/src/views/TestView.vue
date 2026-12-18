@@ -165,12 +165,13 @@ function copyTrace() {
             :pad="padState"
             :style="style"
             :connected="connected"
+            :device="snapshot?.device ?? null"
             interactive
             @button="pad.button"
             @trigger="pad.trigger"
             @stick="pad.stick"
           />
-          <p class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-full border border-default bg-default/80 px-3 py-1 font-mono text-[9.5px] tracking-[0.12em] text-dimmed uppercase">
+          <p class="pointer-events-none mx-auto mb-2.5 w-fit max-w-[calc(100%-1rem)] rounded-full border border-default bg-default/80 px-3 py-1 text-center font-mono text-[9.5px] tracking-[0.12em] text-dimmed uppercase">
             点击 / 拖动 · 键盘 J K L ; Q E · 方向键 · W S（换页后仍生效）· C 连接/断开
           </p>
         </div>
