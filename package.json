@@ -7,6 +7,8 @@
     "build": "node tools/build.mjs",
     "typecheck": "pnpm --filter @cool-gamepad/web typecheck",
     "web:dev": "pnpm --filter @cool-gamepad/web dev",
-    "gen:keys": "python3 tools/gen_keys.py"
+    "gen:keys": "python3 tools/gen_keys.py",
+    "rune:dev": "cargo run -p cool-gamepad-rune",
+    "rune:build": "cargo build --release -p cool-gamepad-rune"
   }
 }

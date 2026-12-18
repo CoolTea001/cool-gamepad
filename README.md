@@ -1,5 +1,11 @@
 # cool-gamepad
 
+> **`feat/rune-ui` 分支新增了 Rune 原生 UI 重构，见 [apps/rune/README.md](apps/rune/README.md)。**
+> 它用 [Rune](https://github.com/anomalyco/rune) 的 GPU 自绘 UI 代替本文件的 Tauri 配置窗口；
+> 旧 Tauri 实现仍在 `apps/desktop/` 作为对照。试跑：
+> `cargo run -p cool-gamepad-rune`，截图在 [docs/rune/](docs/rune/)。
+> 该实现目前是实验性 PoC，尚未替换主线，平台验证范围见前述 README。
+
 把 Windows / macOS / Linux 手柄按键映射成键盘和鼠标。当前版本 **v0.6.0**，是**单个 Tauri 应用**：
 
 | 组成 | 角色 |
