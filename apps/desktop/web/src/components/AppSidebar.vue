@@ -18,19 +18,7 @@ const settingsItem = { to: '/settings', label: '设置', icon: 'i-lucide-setting
       class="flex items-center gap-2.5 rounded-md px-2 py-1 max-[820px]:px-0"
       aria-label="Cool Gamepad"
     >
-      <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-inverted">
-        <svg viewBox="0 0 48 48" class="size-5" aria-hidden="true">
-          <path
-            d="M15 14h18c5 0 9 3 10.5 8L47 30c1.6 5-2.4 9-7 7l-8-5c-1-0.6-2-0.8-3-0.8H19c-1 0-2 0.2-3 0.8l-8 5c-4.6 2-8.6-2-7-7l3.5-8C6 17 10 14 15 14Z"
-            fill="currentColor"
-          />
-          <circle cx="17" cy="24" r="4.2" fill="var(--ui-bg)" />
-          <circle cx="30" cy="24" r="4.2" fill="var(--ui-bg)" />
-          <rect x="22" y="17" width="5" height="14" rx="2" fill="var(--ui-bg)" transform="rotate(90 24.5 24)" />
-          <circle cx="33" cy="30" r="2.2" fill="var(--ui-bg)" />
-          <circle cx="37" cy="26" r="2.2" fill="var(--ui-bg)" />
-        </svg>
-      </span>
+      <BrandMark class="shadow-[0_2px_10px_rgba(0,0,0,0.28)]" />
       <span class="truncate text-[15px] font-semibold tracking-tight text-highlighted max-[360px]:hidden">
         Cool Gamepad
       </span>

@@ -14,6 +14,15 @@ use crate::state::Shared;
 
 const TRAY_ID: &str = "main";
 
+// macOS uses the glyph's alpha as a template image, so the menu bar tints it
+// with the system's monochrome foreground color in both light and dark modes.
+// Windows/Linux get the compact neutral badge, which stays visible on either
+// a light or a dark taskbar without relying on macOS's template support.
+#[cfg(target_os = "macos")]
+const TRAY_ICON: tauri::image::Image<'static> = tauri::include_image!("./icons/tray-template.png");
+#[cfg(not(target_os = "macos"))]
+const TRAY_ICON: tauri::image::Image<'static> = tauri::include_image!("./icons/tray.png");
+
 /// Installs the tray icon once, at startup.
 pub fn install(app: &AppHandle, shared: &Shared) -> tauri::Result<()> {
     let menu = build_menu(app, shared)?;
@@ -28,9 +37,7 @@ pub fn install(app: &AppHandle, shared: &Shared) -> tauri::Result<()> {
         .on_menu_event(on_menu_event)
         .on_tray_icon_event(on_tray_event);
 
-    if let Some(icon) = app.default_window_icon().cloned() {
-        builder = builder.icon(icon);
-    }
+    builder = builder.icon_templated(TRAY_ICON);
 
     let tray = builder.build(app)?;
     // Hold on to the tray so it is not dropped with the builder.
